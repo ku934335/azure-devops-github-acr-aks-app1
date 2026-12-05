@@ -9,26 +9,27 @@ trigger:
 - master
 # variables
 variables:
-  tags: $(Build.BuildId)
+  tag: $(Build.BuildId)
 
 stages:
 # Build stage
 - stage: Build
   displayName: Build stage
-  pool:
-    vmImage: 'ubuntu-latest'
+  jobs:
+  - job: Build
+    displayName: Build Job
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps: 
 
-  steps:
-
-  # Task-1: Build Docker Image and push to Azure Container Registry ACR
-  
-  - task: Docker@2
-    inputs:
-      containerRegistry: 'manual-aksdevopsacr-svc'
-      repository: 'custom2aksnginxapp1'
-      command: 'buildAndPush'
-      Dockerfile: '**/Dockerfile'
-      tags: |
+    # Task-1: Build Docker Image and push to Azure Container Registry ACR
+    - task: Docker@2
+      inputs:
+       containerRegistry: 'manual-aksdevopsacr-svc'
+       repository: 'custom2aksnginxapp1'
+       command: 'buildAndPush'
+       Dockerfile: '**/Dockerfile'
+       tags: |
           $(tag)
           $(Build.SourceVersion)
    
@@ -40,15 +41,15 @@ stages:
     # Target Directory: $(Build.ArtifactStagingDirectory)
     - task: CopyFiles@2
       inputs:
-        SourceFolder: '$(System.DefaultWorkingDirectory)/kube-manifests'
-        Contents: '**'
-        TargetFolder: '$(Build.ArtifactStagingDirectory)'
-        OverWrite: true
+       SourceFolder: '$(System.DefaultWorkingDirectory)/kube-manifests'
+       Contents: '**'
+       TargetFolder: '$(Build.ArtifactStagingDirectory)'
+       OverWrite: true
     # List files from Build Artifact Staging Directory - After Copy
     - bash: echo After copying to Build Artifact Directory; ls -R $(Build.ArtifactStagingDirectory)  
     # Task-3: Publish build artifacts (Publish build to Azure Pipelines)           
     - task: PublishBuildArtifacts@1
       inputs:
-        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-        ArtifactName: 'kube-manifests'
-        publishLocation: 'Container'
+       PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+       ArtifactName: 'kube-manifests'
+       publishLocation: 'Container'
